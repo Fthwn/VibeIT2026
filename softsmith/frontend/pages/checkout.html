@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Penjualan | SoftSmith</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+  <link rel="stylesheet" href="../css/prd.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div class="page-header">
+      <div>
+        <h1>Kasir Penjualan (FEFO)</h1>
+        <p class="page-subtitle">Scan barcode atau pilih produk. Stok otomatis keluar dari batch dengan kedaluwarsa terdekat.</p>
+      </div>
+    </div>
+
+    <div class="split-grid">
+      <section class="panel">
+        <h2 class="panel-title" style="margin-bottom:14px;">Tambah Barang</h2>
+        <div id="checkoutScanner" style="margin-bottom:14px;"></div>
+        <div class="toolbar">
+          <label class="sr-only" for="manualBarcode">Barcode manual</label>
+          <input id="manualBarcode" class="input" placeholder="Ketik barcode lalu tekan Enter..." style="flex:1;" />
+          <button type="button" class="btn btn-secondary" id="addBarcodeBtn">Tambah</button>
+        </div>
+        <div class="field">
+          <label for="quickProduct">Pilih Produk</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="quickProduct" class="select" style="flex:1;"></select>
+            <button type="button" class="btn btn-secondary" id="addQuickBtn">Masukkan</button>
+          </div>
+        </div>
+
+        <h3 class="panel-title" style="margin:20px 0 10px;">Keranjang</h3>
+        <div id="cartContainer"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="panel-title" style="margin-bottom:14px;">Pembayaran</h2>
+        <form id="checkoutForm">
+          <div class="alert-banner alert-banner-ok" style="margin-bottom:14px;">
+            <span>Total belanja</span>
+            <strong class="num" style="font-size:1.25rem;" id="cartTotal">Rp 0</strong>
+          </div>
+          <div class="field">
+            <label for="paymentMethod">Metode Pembayaran</label>
+            <select id="paymentMethod" class="select">
+              <option value="tunai">Tunai</option>
+              <option value="qris">QRIS</option>
+              <option value="transfer">Transfer Bank</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="paidAmount">Jumlah Dibayar (Rp)</label>
+            <input id="paidAmount" type="number" min="0" class="input num" required value="0" />
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--border);margin-bottom:14px;">
+            <span style="color:var(--muted);">Kembalian</span>
+            <strong class="num" id="changePreview">Rp 0</strong>
+          </div>
+          <div id="checkoutErr" class="field-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary" style="width:100%;" id="payBtn">Proses Pembayaran</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/hdd.js"></script>
+  <script src="../js/auth-guard.js"></script>
+  <script src="../js/scanner.js"></script>
+  <script src="../js/app.js"></script>
+  <script>
+    let catalog = [];
+    let cart = JSON.parse(localStorage.getItem('ss_cart') || '[]');
+
+    function saveCart() {
+      localStorage.setItem('ss_cart', JSON.stringify(cart));
+    }
+
+    function fefoPreview(product, qty) {
+      const sorted = [...(product.batches || [])]
+        .filter((b) => b.qty > 0)
+        .sort((a, b) => (a.expiryDate ? new Date(a.expiryDate).getTime() : Infinity) - (b.expiryDate ? new Date(b.expiryDate).getTime() : Infinity));
+      let rem = qty;
+      const picks = [];
+      for (const b of sorted) {
+        if (rem <= 0) break;
+        const take = Math.min(b.qty, rem);
+        picks.push(`${b.kodeBatch} (${take})`);
+        rem -= take;
+      }
+      return picks.length ? `FEFO: ${picks.join(', ')}` : 'Stok habis';
+    }
+
+    function getTotal() {
+      return cart.reduce((sum, item) => sum + item.qty * item.hargaJual, 0);
+    }
+
+    function updateChange() {
+      const total = getTotal();
+      const paid = Number(document.getElementById('paidAmount').value) || 0;
+      const change = Math.max(0, paid - total);
+      document.getElementById('cartTotal').textContent = window.HDD.formatRupiah(total);
+      document.getElementById('changePreview').textContent = window.HDD.formatRupiah(change);
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartContainer');
+      if (!cart.length) {
+        container.innerHTML = `<div class="state-box"><strong>Keranjang masih kosong</strong><span>Scan barcode atau pilih produk di atas untuk memulai transaksi.</span></div>`;
+        updateChange();
+        return;
+      }
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Produk</th><th>Harga</th><th>Qty</th><th>Subtotal</th><th></th></tr></thead>
+            <tbody>
+              ${cart.map((item, idx) => {
+                const prod = catalog.find((p) => p.id === item.productId);
+                return `
+                  <tr>
+                    <td>
+                      <strong>${window.HDD.escapeHtml(item.nama)}</strong>
+                      <div class="field-hint">${prod ? window.HDD.escapeHtml(fefoPreview(prod, item.qty)) : ''}</div>
+                    </td>
+                    <td class="num">${window.HDD.formatRupiah(item.hargaJual)}</td>
+                    <td>
+                      <input type="number" min="1" class="input num" style="width:74px;min-height:36px;padding:4px 8px;" value="${item.qty}" data-qty-idx="${idx}" aria-label="Jumlah ${window.HDD.escapeHtml(item.nama)}" />
+                    </td>
+                    <td class="num">${window.HDD.formatRupiah(item.qty * item.hargaJual)}</td>
+                    <td><button type="button" class="btn btn-danger btn-sm" data-rm-idx="${idx}">Hapus</button></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+      container.querySelectorAll('[data-qty-idx]').forEach((input) => {
+        input.addEventListener('change', () => {
+          const i = Number(input.dataset.qtyIdx);
+          cart[i].qty = Math.max(1, Number.parseInt(input.value, 10) || 1);
+          saveCart();
+          renderCart();
+        });
+      });
+      container.querySelectorAll('[data-rm-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          cart.splice(Number(btn.dataset.rmIdx), 1);
+          saveCart();
+          renderCart();
+        });
+      });
+      updateChange();
+    }
+
+    function addProductToCart(product) {
+      if (!product) return;
+      if (product.totalStock <= 0) {
+        window.HDD.toast(`Stok ${product.nama} habis.`, 'warn');
+        return;
+      }
+      const existing = cart.find((c) => c.productId === product.id);
+      if (existing) existing.qty += 1;
+      else cart.push({ productId: product.id, nama: product.nama, hargaJual: product.hargaJual, qty: 1 });
+      saveCart();
+      renderCart();
+      const paidInput = document.getElementById('paidAmount');
+      if (document.getElementById('paymentMethod').value !== 'tunai' || Number(paidInput.value) === 0) {
+        paidInput.value = getTotal();
+        updateChange();
+      }
+      window.HDD.toast(`${product.nama} ditambahkan.`, 'ok');
+    }
+
+    async function loadCatalog() {
+      const data = await window.SoftSmithAPI.request('/api/products?limit=100');
+      catalog = data.items;
+      const sel = document.getElementById('quickProduct');
+      sel.innerHTML = catalog.length
+        ? catalog.map((p) => `<option value="${p.id}">${window.HDD.escapeHtml(p.nama)} - ${window.HDD.formatRupiah(p.hargaJual)} (stok ${p.totalStock})</option>`).join('')
+        : `<option value="">Belum ada produk</option>`;
+      renderCart();
+    }
+
+    async function handleBarcode(code) {
+      const clean = String(code || '').trim();
+      if (!clean) return;
+      try {
+        const { product } = await window.SoftSmithAPI.request(`/api/products/barcode/${encodeURIComponent(clean)}`);
+        addProductToCart(product);
+      } catch (err) {
+        window.HDD.toast(err.message, 'warn');
+      }
+    }
+
+    function showReceipt(sale) {
+      const rows = sale.items.map((it) => `
+        <tr>
+          <td>${window.HDD.escapeHtml(it.product.nama)} <span class="field-hint">(${window.HDD.escapeHtml(it.batch.kodeBatch)})</span></td>
+          <td class="num">${it.qty}</td>
+          <td class="num">${window.HDD.formatRupiah(it.subtotal)}</td>
+        </tr>
+      `).join('');
+
+      window.HDD.openModal({
+        title: 'Struk Penjualan',
+        contentHtml: `
+          <p class="field-hint" style="margin-top:0;">ID: ${window.HDD.escapeHtml(sale.id)} | ${window.HDD.formatDate(sale.createdAt)} | ${sale.paymentMethod.toUpperCase()}</p>
+          <div class="table-wrap">
+            <table><thead><tr><th>Barang (Batch)</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table>
+          </div>
+          <dl style="margin:14px 0 0;display:grid;gap:6px;">
+            <div style="display:flex;justify-content:space-between;"><dt>Total</dt><dd class="num" style="margin:0;font-weight:700;">${window.HDD.formatRupiah(sale.total)}</dd></div>
+            <div style="display:flex;justify-content:space-between;"><dt>Dibayar</dt><dd class="num" style="margin:0;">${window.HDD.formatRupiah(sale.paidAmount)}</dd></div>
+            <div style="display:flex;justify-content:space-between;"><dt>Kembalian</dt><dd class="num" style="margin:0;">${window.HDD.formatRupiah(sale.change)}</dd></div>
+          </dl>
+        `,
+        footerButtons: [
+          { label: 'Cetak Struk', className: 'btn-secondary', onClick: () => window.print() },
+          { label: 'Transaksi Baru', className: 'btn-primary', onClick: (close) => close() },
+        ],
+      });
+    }
+
+    window.SoftSmithApp.bootstrap(async () => {
+      window.SoftSmithScanner.initScanner({
+        container: document.getElementById('checkoutScanner'),
+        onDetected: handleBarcode,
+      });
+
+      const manualInput = document.getElementById('manualBarcode');
+      document.getElementById('addBarcodeBtn').addEventListener('click', () => {
+        handleBarcode(manualInput.value);
+        manualInput.value = '';
+      });
+      manualInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleBarcode(manualInput.value);
+          manualInput.value = '';
+        }
+      });
+      document.getElementById('addQuickBtn').addEventListener('click', () => {
+        const prod = catalog.find((p) => p.id === document.getElementById('quickProduct').value);
+        addProductToCart(prod);
+      });
+      document.getElementById('paidAmount').addEventListener('input', updateChange);
+      document.getElementById('paymentMethod').addEventListener('change', (e) => {
+        if (e.target.value !== 'tunai') {
+          document.getElementById('paidAmount').value = getTotal();
+          updateChange();
+        }
+      });
+
+      document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('checkoutErr');
+        const payBtn = document.getElementById('payBtn');
+        errEl.textContent = '';
+        if (!cart.length) {
+          errEl.textContent = 'Keranjang masih kosong.';
+          return;
+        }
+        payBtn.disabled = true;
+        try {
+          const { sale } = await window.SoftSmithAPI.request('/api/sales', {
+            method: 'POST',
+            body: JSON.stringify({
+              items: cart.map((c) => ({ productId: c.productId, qty: c.qty })),
+              paymentMethod: document.getElementById('paymentMethod').value,
+              paidAmount: Number(document.getElementById('paidAmount').value) || 0,
+            }),
+          });
+          cart = [];
+          saveCart();
+          document.getElementById('paidAmount').value = 0;
+          await loadCatalog();
+          window.HDD.toast('Transaksi penjualan berhasil.', 'ok');
+          showReceipt(sale);
+        } catch (err) {
+          errEl.textContent = err.message;
+        } finally {
+          payBtn.disabled = false;
+        }
+      });
+
+      await loadCatalog();
+    });
+  </script>
+</body>
+</html>
