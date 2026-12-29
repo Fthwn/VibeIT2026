@@ -1,11 +1,14 @@
 import { app } from './app.js';
 
-const PORT = Number(process.env.PORT) || 3000;
-
-app.listen(PORT, () => {
-  console.log(`SoftSmith API listening on http://localhost:${PORT}`);
-});
 app.get('/', (req, res) => {
   res.send('Backend berhasil jalan!');
 });
-module.exports = app;
+
+if (process.env.NODE_ENV !== 'production') {
+  const PORT = Number(process.env.PORT) || 3000;
+  app.listen(PORT, () => {
+    console.log(`SoftSmith API listening on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
