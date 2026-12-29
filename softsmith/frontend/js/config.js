@@ -5,5 +5,5 @@
     location.protocol === 'file:';
   window.SOFTSMITH_API_URL =
     window.SOFTSMITH_API_URL ||
-    (isLocal ? 'http://localhost:3000' : 'https://vibeitbackend.vercel.app');
+    (isLocal ? 'http://localhost:3000' : 'https://vibeitbackends.vercel.app');
 })();
