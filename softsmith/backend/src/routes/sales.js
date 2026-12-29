@@ -4,65 +4,149 @@ import { prisma } from '../lib/prisma.js';
 import { AppError, asyncHandler } from '../lib/errors.js';
 import { authRequired } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { allocateFefoBatches } from '../services/inventory.service.js';
+import { allocateFefoBatches, computeUnitPricing } from '../services/inventory.service.js';
+import { getAlertSettings } from '../services/alert.service.js';
 
 const router = Router();
 router.use(authRequired);
 
+const ALLOWED_SALE_ROLES = new Set(['owner', 'admin', 'kasir']);
+
+const saleItemSchema = z.object({
+  productId: z.string().min(1),
+  qty: z.coerce.number().int().positive('Jumlah harus lebih dari 0'),
+  expectedOriginalPrice: z.coerce.number().int().min(0).optional().nullable(),
+  customPrice: z.coerce.number().int().min(0).optional().nullable(),
+  discountType: z.enum(['percent', 'nominal']).optional().nullable(),
+  discountValue: z.coerce.number().min(0).optional().nullable(),
+  reason: z.string().trim().max(180).optional().nullable(),
+});
+
 const saleSchema = z.object({
-  items: z
-    .array(
-      z.object({
-        productId: z.string().min(1),
-        qty: z.coerce.number().int().positive('Jumlah harus lebih dari 0'),
-      })
-    )
-    .min(1, 'Keranjang tidak boleh kosong'),
+  items: z.array(saleItemSchema).min(1, 'Keranjang tidak boleh kosong'),
   paymentMethod: z.enum(['tunai', 'qris', 'transfer']).default('tunai'),
   paidAmount: z.coerce.number().int().min(0, 'Jumlah bayar tidak boleh negatif'),
+  confirmPriceChanges: z.boolean().optional().default(false),
 });
 
 router.post(
   '/',
   validate(saleSchema),
   asyncHandler(async (req, res) => {
-    const storeId = req.user.storeId;
-    const { items, paymentMethod, paidAmount } = req.body;
+    if (!ALLOWED_SALE_ROLES.has(req.user.role)) {
+      throw new AppError(403, 'Anda tidak memiliki izin untuk memproses transaksi penjualan.');
+    }
 
-    // Aggregate duplicate productId entries in the cart
+    const storeId = req.user.storeId;
+    const userId = req.user.id;
+    const { items, paymentMethod, paidAmount, confirmPriceChanges } = req.body;
+    const settings = await getAlertSettings(storeId);
+    const maxDiscountPercent = settings.maxDiscountPercent ?? 100;
+
+    // Group duplicate productId entries while keeping any explicit override metadata
     const grouped = new Map();
     for (const item of items) {
-      grouped.set(item.productId, (grouped.get(item.productId) || 0) + item.qty);
+      const prev = grouped.get(item.productId);
+      if (prev) {
+        prev.qty += item.qty;
+        if (item.customPrice !== undefined && item.customPrice !== null) prev.customPrice = item.customPrice;
+        if (item.discountType) {
+          prev.discountType = item.discountType;
+          prev.discountValue = item.discountValue;
+        }
+        if (item.reason) prev.reason = item.reason;
+      } else {
+        grouped.set(item.productId, { ...item });
+      }
     }
 
     const receipt = await prisma.$transaction(async (tx) => {
+      let subtotalBeforeDiscount = 0;
+      let totalDiscount = 0;
       let total = 0;
       let totalCost = 0;
       const saleItemsData = [];
       const stockUpdates = [];
+      const auditEntries = [];
+      const priceChanges = [];
 
-      for (const [productId, qty] of grouped.entries()) {
+      for (const [productId, reqItem] of grouped.entries()) {
         const product = await tx.product.findFirst({
           where: { id: productId, storeId, archivedAt: null },
           include: { batches: { where: { qty: { gt: 0 } }, orderBy: { expiryDate: 'asc' } } },
         });
         if (!product) throw new AppError(404, 'Salah satu produk tidak ditemukan atau sudah diarsipkan.');
 
-        const allocations = allocateFefoBatches(product.batches, qty);
+        // Detect stale client price before proceeding
+        if (
+          reqItem.expectedOriginalPrice !== null &&
+          reqItem.expectedOriginalPrice !== undefined &&
+          reqItem.expectedOriginalPrice !== product.hargaJual
+        ) {
+          priceChanges.push({
+            productId: product.id,
+            nama: product.nama,
+            oldPrice: reqItem.expectedOriginalPrice,
+            newPrice: product.hargaJual,
+          });
+        }
+
+        // Strict FEFO allocation excluding expired batches
+        const allocations = allocateFefoBatches(product.batches, reqItem.qty, { excludeExpired: true });
+
+        // Authoritative server-side pricing & discount calculation
+        const pricing = computeUnitPricing({
+          originalPrice: product.hargaJual,
+          customPrice: reqItem.customPrice,
+          discountType: reqItem.discountType,
+          discountValue: reqItem.discountValue,
+          maxDiscountPercent,
+        });
+
         for (const { batch, take } of allocations) {
-          const subtotal = take * product.hargaJual;
-          total += subtotal;
+          const lineOriginal = take * pricing.originalPrice;
+          const lineDiscount = take * pricing.discountAmount;
+          const lineSubtotal = take * pricing.finalPrice;
+          subtotalBeforeDiscount += lineOriginal;
+          totalDiscount += lineDiscount;
+          total += lineSubtotal;
           totalCost += take * batch.hargaBeli;
           saleItemsData.push({
             productId: product.id,
             batchId: batch.id,
             qty: take,
-            price: product.hargaJual,
+            originalPrice: pricing.originalPrice,
+            discountType: pricing.discountType,
+            discountValue: pricing.discountValue,
+            discountAmount: pricing.discountAmount,
+            priceOverrideReason: reqItem.reason || null,
+            price: pricing.finalPrice,
             cost: batch.hargaBeli,
-            subtotal,
+            subtotal: lineSubtotal,
           });
           stockUpdates.push({ batchId: batch.id, productId: product.id, take });
         }
+
+        if (pricing.isOverridden) {
+          auditEntries.push({
+            storeId,
+            productId: product.id,
+            userId,
+            originalPrice: pricing.originalPrice,
+            finalPrice: pricing.finalPrice,
+            discountType: pricing.discountType,
+            discountValue: pricing.discountValue,
+            discountAmount: pricing.discountAmount,
+            reason: reqItem.reason || null,
+          });
+        }
+      }
+
+      if (priceChanges.length > 0 && !confirmPriceChanges) {
+        throw new AppError(409, 'Harga beberapa produk telah diperbarui di database. Periksa ulang total pembayaran.', {
+          code: 'PRICE_CHANGED',
+          priceChanges,
+        });
       }
 
       if (paidAmount < total) {
@@ -73,6 +157,8 @@ router.post(
       const sale = await tx.sale.create({
         data: {
           storeId,
+          subtotalBeforeDiscount,
+          totalDiscount,
           total,
           totalCost,
           paymentMethod,
@@ -84,14 +170,20 @@ router.post(
           items: {
             include: {
               product: { select: { id: true, nama: true, satuan: true, barcode: true } },
-              batch: { select: { id: true, kodeBatch: true, expiryDate: true } },
+              batch: { select: { id: true, kodeBatch: true, restockDate: true, expiryDate: true } },
             },
           },
         },
       });
 
+      if (auditEntries.length > 0) {
+        await tx.salePriceAudit.createMany({
+          data: auditEntries.map((a) => ({ ...a, saleId: sale.id })),
+        });
+      }
+
       for (const u of stockUpdates) {
-        // Guard against race conditions on concurrent sales
+        // Atomic conditional decrement guards against concurrent overselling
         const updated = await tx.batch.updateMany({
           where: { id: u.batchId, qty: { gte: u.take } },
           data: { qty: { decrement: u.take } },
@@ -118,7 +210,7 @@ router.post(
           amount: total,
           refType: 'sale',
           refId: sale.id,
-          note: `Penjualan ${paymentMethod.toUpperCase()} (${sale.items.length} item batch)`,
+          note: `Penjualan ${paymentMethod.toUpperCase()} (${sale.items.length} item batch)${totalDiscount > 0 ? ` [diskon Rp ${totalDiscount}]` : ''}`,
         },
       });
 
@@ -155,7 +247,7 @@ router.get(
           items: {
             include: {
               product: { select: { id: true, nama: true, satuan: true } },
-              batch: { select: { id: true, kodeBatch: true, expiryDate: true } },
+              batch: { select: { id: true, kodeBatch: true, restockDate: true, expiryDate: true } },
             },
           },
         },
@@ -181,7 +273,7 @@ router.get(
         items: {
           include: {
             product: { select: { id: true, nama: true, satuan: true, barcode: true } },
-            batch: { select: { id: true, kodeBatch: true, expiryDate: true } },
+            batch: { select: { id: true, kodeBatch: true, restockDate: true, expiryDate: true } },
           },
         },
       },

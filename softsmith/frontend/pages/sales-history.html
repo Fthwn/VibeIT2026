@@ -14,7 +14,10 @@
         <h1>Riwayat Penjualan</h1>
         <p class="page-subtitle">Daftar transaksi kasir beserta detail batch keluar dan struk siap cetak.</p>
       </div>
-      <button type="button" class="btn btn-secondary" id="exportSalesBtn">Unduh CSV Penjualan</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" id="exportSalesXlsxBtn">Unduh Excel Penjualan</button>
+        <button type="button" class="btn btn-secondary" id="exportSalesBtn">Unduh CSV Penjualan</button>
+      </div>
     </div>
 
     <section class="panel">
@@ -81,18 +84,28 @@
         container.querySelectorAll('[data-view]').forEach((btn) => btn.addEventListener('click', async () => {
           try {
             const { sale } = await window.SoftSmithAPI.request(`/api/sales/${btn.dataset.view}`);
-            const rows = sale.items.map((it) => `
-              <tr>
-                <td>${window.HDD.escapeHtml(it.product.nama)} (${window.HDD.escapeHtml(it.batch.kodeBatch)})</td>
-                <td class="num">${it.qty}</td>
-                <td class="num">${window.HDD.formatRupiah(it.subtotal)}</td>
-              </tr>`).join('');
+            const rows = sale.items.map((it) => {
+              const orig = it.originalPrice ?? it.price;
+              const disc = it.discountAmount ?? 0;
+              const bLabel = it.batch.restockDate ? String(it.batch.restockDate).slice(0, 10) : it.batch.kodeBatch;
+              return `
+                <tr>
+                  <td>
+                    ${window.HDD.escapeHtml(it.product.nama)} (${window.HDD.escapeHtml(bLabel)})
+                    ${disc > 0 ? `<div class="field-hint">Asli: ${window.HDD.formatRupiah(orig)} | Diskon: ${window.HDD.formatRupiah(disc)}/unit</div>` : ''}
+                  </td>
+                  <td class="num">${it.qty}</td>
+                  <td class="num">${window.HDD.formatRupiah(it.subtotal)}</td>
+                </tr>`;
+            }).join('');
             window.HDD.openModal({
               title: 'Detail Struk',
               contentHtml: `
                 <p class="field-hint" style="margin-top:0;">${window.HDD.formatDate(sale.createdAt)} | ${sale.paymentMethod.toUpperCase()}</p>
-                <div class="table-wrap"><table><thead><tr><th>Item (Batch)</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table></div>
+                <div class="table-wrap"><table><thead><tr><th>Item (Restock)</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>${rows}</tbody></table></div>
                 <dl style="margin:14px 0 0;display:grid;gap:6px;">
+                  ${sale.totalDiscount > 0 ? `<div style="display:flex;justify-content:space-between;"><dt>Subtotal Awal</dt><dd class="num" style="margin:0;">${window.HDD.formatRupiah(sale.subtotalBeforeDiscount)}</dd></div>
+                  <div style="display:flex;justify-content:space-between;color:var(--ok-text);"><dt>Total Diskon</dt><dd class="num" style="margin:0;">-${window.HDD.formatRupiah(sale.totalDiscount)}</dd></div>` : ''}
                   <div style="display:flex;justify-content:space-between;"><dt>Total</dt><dd class="num" style="margin:0;font-weight:700;">${window.HDD.formatRupiah(sale.total)}</dd></div>
                   <div style="display:flex;justify-content:space-between;"><dt>Dibayar</dt><dd class="num" style="margin:0;">${window.HDD.formatRupiah(sale.paidAmount)}</dd></div>
                   <div style="display:flex;justify-content:space-between;"><dt>Kembalian</dt><dd class="num" style="margin:0;">${window.HDD.formatRupiah(sale.change)}</dd></div>
@@ -120,13 +133,19 @@
 
     window.SoftSmithApp.bootstrap(() => {
       document.getElementById('filterBtn').addEventListener('click', () => { page = 1; loadSales(); });
-      document.getElementById('exportSalesBtn').addEventListener('click', () => {
+      const getRange = () => {
         const from = document.getElementById('fromDate').value;
         const to = document.getElementById('toDate').value;
         const qs = new URLSearchParams();
         if (from) qs.set('from', from);
         if (to) qs.set('to', to);
-        window.SoftSmithAPI.downloadCsv(`/api/reports/sales.csv?${qs}`, 'laporan-penjualan.csv').catch((e) => window.HDD.toast(e.message, 'err'));
+        return qs;
+      };
+      document.getElementById('exportSalesXlsxBtn').addEventListener('click', () => {
+        window.SoftSmithAPI.downloadFile(`/api/reports/sales.xlsx?${getRange()}`, 'laporan-penjualan.xlsx').catch((e) => window.HDD.toast(e.message, 'err'));
+      });
+      document.getElementById('exportSalesBtn').addEventListener('click', () => {
+        window.SoftSmithAPI.downloadFile(`/api/reports/sales.csv?${getRange()}`, 'laporan-penjualan.csv').catch((e) => window.HDD.toast(e.message, 'err'));
       });
       loadSales();
     });

@@ -124,14 +124,14 @@
     }
   }
 
-  async function downloadCsv(path, filename) {
+  async function downloadFile(path, filename) {
     const token = getAccessToken();
     startColdTimer();
     try {
       const res = await fetch(`${window.SOFTSMITH_API_URL}${path}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
-      if (!res.ok) throw new Error('Gagal mengunduh laporan CSV.');
+      if (!res.ok) throw new Error('Gagal mengunduh laporan.');
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -148,7 +148,8 @@
 
   window.SoftSmithAPI = {
     request,
-    downloadCsv,
+    downloadFile,
+    downloadCsv: downloadFile,
     getAccessToken,
     getRefreshToken,
     getStoredUser,

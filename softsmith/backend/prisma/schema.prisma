@@ -24,6 +24,8 @@ model Store {
   feedbacks        Feedback[]
   aiConversations  AiConversation[]
 
+  salePriceAudits  SalePriceAudit[]
+
   @@map("stores")
 }
 
@@ -39,6 +41,7 @@ model User {
   refreshTokens   RefreshToken[]
   feedbacks       Feedback[]
   aiConversations AiConversation[]
+  salePriceAudits SalePriceAudit[]
 
   @@index([storeId])
   @@map("users")
@@ -49,10 +52,10 @@ model Product {
   storeId        String          @map("store_id")
   nama           String
   kategori       String          @default("Umum")
-  satuan         String          @default("pcs")
+  satuan         String          @default("PCS")
   barcode        String?
   hargaJual      Int             @map("harga_jual")
-  minStock       Int             @default(5) @map("min_stock")
+  minStock       Int?            @map("min_stock")
   imageUrl       String?         @map("image_url")
   archivedAt     DateTime?       @map("archived_at")
   createdAt      DateTime        @default(now()) @map("created_at")
@@ -61,10 +64,11 @@ model Product {
   stockMovements StockMovement[]
   saleItems      SaleItem[]
   restocks       Restock[]
+  priceAudits    SalePriceAudit[]
 
-  @@unique([storeId, barcode])
   @@index([storeId])
   @@index([barcode])
+  @@index([storeId, barcode])
   @@map("products")
 }
 
@@ -72,6 +76,7 @@ model Batch {
   id             String          @id @default(cuid())
   productId      String          @map("product_id")
   kodeBatch      String          @map("kode_batch")
+  restockDate    DateTime?       @map("restock_date") @db.Date
   qty            Int
   expiryDate     DateTime?       @map("expiry_date") @db.Date
   hargaBeli      Int             @map("harga_beli")
@@ -83,6 +88,7 @@ model Batch {
 
   @@index([productId])
   @@index([expiryDate])
+  @@index([restockDate])
   @@map("batches")
 }
 
@@ -104,16 +110,19 @@ model StockMovement {
 }
 
 model Sale {
-  id            String     @id @default(cuid())
-  storeId       String     @map("store_id")
-  total         Int
-  totalCost     Int        @map("total_cost")
-  paymentMethod String     @map("payment_method")
-  paidAmount    Int        @map("paid_amount")
-  change        Int
-  createdAt     DateTime   @default(now()) @map("created_at")
-  store         Store      @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  items         SaleItem[]
+  id                     String           @id @default(cuid())
+  storeId                String           @map("store_id")
+  subtotalBeforeDiscount Int?             @map("subtotal_before_discount")
+  totalDiscount          Int              @default(0) @map("total_discount")
+  total                  Int
+  totalCost              Int              @map("total_cost")
+  paymentMethod          String           @map("payment_method")
+  paidAmount             Int              @map("paid_amount")
+  change                 Int
+  createdAt              DateTime         @default(now()) @map("created_at")
+  store                  Store            @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items                  SaleItem[]
+  priceAudits            SalePriceAudit[]
 
   @@index([storeId])
   @@index([createdAt])
@@ -121,21 +130,50 @@ model Sale {
 }
 
 model SaleItem {
-  id        String  @id @default(cuid())
-  saleId    String  @map("sale_id")
-  productId String  @map("product_id")
-  batchId   String  @map("batch_id")
-  qty       Int
-  price     Int
-  cost      Int
-  subtotal  Int
-  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
-  batch     Batch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  id                  String  @id @default(cuid())
+  saleId              String  @map("sale_id")
+  productId           String  @map("product_id")
+  batchId             String  @map("batch_id")
+  qty                 Int
+  originalPrice       Int?    @map("original_price")
+  discountType        String? @map("discount_type")
+  discountValue       Int?    @map("discount_value")
+  discountAmount      Int     @default(0) @map("discount_amount")
+  priceOverrideReason String? @map("price_override_reason")
+  price               Int
+  cost                Int
+  subtotal            Int
+  sale                Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product             Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  batch               Batch   @relation(fields: [batchId], references: [id], onDelete: Restrict)
 
   @@index([saleId])
   @@index([productId])
   @@map("sale_items")
+}
+
+model SalePriceAudit {
+  id             String   @id @default(cuid())
+  storeId        String   @map("store_id")
+  saleId         String   @map("sale_id")
+  productId      String   @map("product_id")
+  userId         String?  @map("user_id")
+  originalPrice  Int      @map("original_price")
+  finalPrice     Int      @map("final_price")
+  discountType   String?  @map("discount_type")
+  discountValue  Int?     @map("discount_value")
+  discountAmount Int      @default(0) @map("discount_amount")
+  reason         String?
+  createdAt      DateTime @default(now()) @map("created_at")
+  store          Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  sale           Sale     @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([storeId])
+  @@index([saleId])
+  @@index([productId])
+  @@map("sale_price_audits")
 }
 
 model Restock {
@@ -203,8 +241,9 @@ model Notification {
 
 model AlertSetting {
   storeId             String @id @map("store_id")
-  lowStockThreshold   Int    @default(5) @map("low_stock_threshold")
+  lowStockThreshold   Int    @default(10) @map("low_stock_threshold")
   expiryDaysThreshold Int    @default(30) @map("expiry_days_threshold")
+  maxDiscountPercent  Int    @default(100) @map("max_discount_percent")
   store               Store  @relation(fields: [storeId], references: [id], onDelete: Cascade)
 
   @@map("alert_settings")

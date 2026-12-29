@@ -146,7 +146,37 @@
     initAiWidget();
     pollAlerts(true);
     pollTimer = setInterval(() => pollAlerts(false), 5 * 60 * 1000);
-    return document.getElementById('page-main');
+
+    // Prevent accidental full-text auto-selection inside app pages and modals (landing page untouched)
+    const pageMain = document.getElementById('page-main');
+    document.addEventListener('pointerdown', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        e.target.dataset.pointerDown = '1';
+        setTimeout(() => { delete e.target.dataset.pointerDown; }, 250);
+      }
+    });
+    document.addEventListener('focusin', (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return;
+      const type = (el.type || 'text').toLowerCase();
+      if (!['text', 'search', 'email', 'tel', 'url', 'password'].includes(type)) return;
+      if (el.dataset.pointerDown === '1') return;
+      if (typeof el.setSelectionRange === 'function') {
+        requestAnimationFrame(() => {
+          if (
+            document.activeElement === el &&
+            el.selectionStart === 0 &&
+            el.selectionEnd === el.value.length &&
+            el.value.length > 0 &&
+            el.dataset.pointerDown !== '1'
+          ) {
+            el.setSelectionRange(el.value.length, el.value.length);
+          }
+        });
+      }
+    });
+
+    return pageMain;
   }
 
   async function pollAlerts(initial) {

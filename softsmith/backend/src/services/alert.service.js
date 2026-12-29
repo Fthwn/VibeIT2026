@@ -1,11 +1,11 @@
 import { prisma } from '../lib/prisma.js';
-import { classifyBatchStatus } from './inventory.service.js';
+import { classifyBatchStatus, DEFAULT_MIN_STOCK, resolveMinStock } from './inventory.service.js';
 
 export async function getAlertSettings(storeId) {
   const existing = await prisma.alertSetting.findUnique({ where: { storeId } });
   if (existing) return existing;
   return prisma.alertSetting.create({
-    data: { storeId, lowStockThreshold: 5, expiryDaysThreshold: 30 },
+    data: { storeId, lowStockThreshold: DEFAULT_MIN_STOCK, expiryDaysThreshold: 30, maxDiscountPercent: 100 },
   });
 }
 
@@ -22,7 +22,7 @@ export async function computeStoreAlerts(storeId) {
 
   for (const product of products) {
     const totalQty = product.batches.reduce((sum, b) => sum + b.qty, 0);
-    const threshold = product.minStock ?? settings.lowStockThreshold;
+    const threshold = resolveMinStock(product, settings);
     if (totalQty <= threshold) {
       lowStock.push({
         type: 'low_stock',
@@ -37,17 +37,20 @@ export async function computeStoreAlerts(storeId) {
 
     for (const batch of product.batches) {
       const { status, daysLeft } = classifyBatchStatus(batch.expiryDate, settings.expiryDaysThreshold);
+      const batchLabel = batch.restockDate
+        ? new Date(batch.restockDate).toISOString().slice(0, 10)
+        : batch.kodeBatch;
       if (status === 'kedaluwarsa') {
         expired.push({
           type: 'expired',
           productId: product.id,
           batchId: batch.id,
           productName: product.nama,
-          kodeBatch: batch.kodeBatch,
+          kodeBatch: batchLabel,
           qty: batch.qty,
           expiryDate: batch.expiryDate,
           daysLeft,
-          message: `Batch ${batch.kodeBatch} (${product.nama}) sudah kedaluwarsa ${Math.abs(daysLeft)} hari lalu.`,
+          message: `Batch ${batchLabel} (${product.nama}) sudah kedaluwarsa ${Math.abs(daysLeft)} hari lalu.`,
         });
       } else if (status === 'segera') {
         expiringSoon.push({
@@ -55,11 +58,11 @@ export async function computeStoreAlerts(storeId) {
           productId: product.id,
           batchId: batch.id,
           productName: product.nama,
-          kodeBatch: batch.kodeBatch,
+          kodeBatch: batchLabel,
           qty: batch.qty,
           expiryDate: batch.expiryDate,
           daysLeft,
-          message: `Batch ${batch.kodeBatch} (${product.nama}) kedaluwarsa dalam ${daysLeft} hari.`,
+          message: `Batch ${batchLabel} (${product.nama}) kedaluwarsa dalam ${daysLeft} hari.`,
         });
       }
     }

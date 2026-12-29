@@ -72,7 +72,7 @@ router.post(
       const store = await tx.store.create({
         data: {
           namaUsaha,
-          alertSetting: { create: { lowStockThreshold: 5, expiryDaysThreshold: 30 } },
+          alertSetting: { create: { lowStockThreshold: 10, expiryDaysThreshold: 30, maxDiscountPercent: 100 } },
         },
       });
       const user = await tx.user.create({

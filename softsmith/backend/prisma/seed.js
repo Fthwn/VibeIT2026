@@ -24,7 +24,7 @@ async function main() {
       alamat: 'Jl. Merdeka No. 12, Bandung',
       telepon: '081234567890',
       alertSetting: {
-        create: { lowStockThreshold: 8, expiryDaysThreshold: 30 },
+        create: { lowStockThreshold: 10, expiryDaysThreshold: 30, maxDiscountPercent: 100 },
       },
     },
   });

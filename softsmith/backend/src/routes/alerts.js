@@ -12,6 +12,7 @@ router.use(authRequired);
 const settingsSchema = z.object({
   lowStockThreshold: z.coerce.number().int().min(0).max(10000),
   expiryDaysThreshold: z.coerce.number().int().min(1).max(365),
+  maxDiscountPercent: z.coerce.number().int().min(0).max(100).optional(),
 });
 
 router.get(
@@ -79,10 +80,15 @@ router.put(
   validate(settingsSchema),
   asyncHandler(async (req, res) => {
     const storeId = req.user.storeId;
+    const payload = {
+      lowStockThreshold: req.body.lowStockThreshold,
+      expiryDaysThreshold: req.body.expiryDaysThreshold,
+      ...(req.body.maxDiscountPercent !== undefined ? { maxDiscountPercent: req.body.maxDiscountPercent } : {}),
+    };
     const settings = await prisma.alertSetting.upsert({
       where: { storeId },
-      update: req.body,
-      create: { storeId, ...req.body },
+      update: payload,
+      create: { storeId, maxDiscountPercent: 100, ...payload },
     });
     res.json({ settings });
   })

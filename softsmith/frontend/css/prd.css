@@ -1741,3 +1741,185 @@ tbody tr:hover {
     color: #000000;
   }
 }
+
+/* ============================================================
+   REVISION: PASSWORD TOGGLE, PRODUCT SEARCH, BARCODE, PRICE EDIT
+   ============================================================ */
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.password-wrap .input {
+  padding-right: 48px;
+}
+.password-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.password-toggle:hover {
+  background: var(--surface-alt);
+  color: var(--ink);
+}
+
+.product-search {
+  position: relative;
+  width: 100%;
+}
+.ps-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-float);
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.ps-dropdown[hidden] {
+  display: none;
+}
+.ps-item {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.ps-item:hover,
+.ps-item.active {
+  background: var(--accent-soft);
+}
+.ps-item.is-disabled {
+  opacity: 0.65;
+}
+.ps-item-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ps-item-meta strong {
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ps-item-meta span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.ps-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+.ps-empty {
+  padding: 14px 12px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.price-old {
+  text-decoration: line-through;
+  color: var(--muted);
+  font-size: 0.78rem;
+  display: block;
+}
+.price-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.price-edit-btn {
+  min-height: 30px;
+  min-width: 30px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.price-edit-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.discount-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.discount-tab {
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.discount-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.barcode-preview-box {
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  text-align: center;
+  margin-top: 10px;
+}
+.barcode-preview-box svg {
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+.input-group-inline {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.input-group-inline .input {
+  flex: 1;
+  min-width: 0;
+}

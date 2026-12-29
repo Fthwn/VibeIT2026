@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { prisma } from '../lib/prisma.js';
-import { classifyBatchStatus, computeProfitSummary } from './inventory.service.js';
+import { classifyBatchStatus, computeProfitSummary, DEFAULT_MIN_STOCK, resolveMinStock } from './inventory.service.js';
 import { getAlertSettings } from './alert.service.js';
 
 const SYSTEM_PROMPT = [
@@ -84,6 +84,7 @@ function periodStart(period) {
 async function runTool(storeId, name, args = {}) {
   switch (name) {
     case 'get_stock_summary': {
+      const settings = await getAlertSettings(storeId);
       const products = await prisma.product.findMany({
         where: { storeId, archivedAt: null },
         include: { batches: { where: { qty: { gt: 0 } } } },
@@ -93,7 +94,7 @@ async function runTool(storeId, name, args = {}) {
         kategori: p.kategori,
         stok: p.batches.reduce((s, b) => s + b.qty, 0),
         satuan: p.satuan,
-        minStock: p.minStock,
+        minStock: resolveMinStock(p, settings),
         hargaJual: p.hargaJual,
       }));
       return {
@@ -153,6 +154,7 @@ async function runTool(storeId, name, args = {}) {
     }
 
     case 'get_low_stock': {
+      const settings = await getAlertSettings(storeId);
       const products = await prisma.product.findMany({
         where: { storeId, archivedAt: null },
         include: { batches: { where: { qty: { gt: 0 } } } },
@@ -161,7 +163,7 @@ async function runTool(storeId, name, args = {}) {
         .map((p) => ({
           nama: p.nama,
           stok: p.batches.reduce((s, b) => s + b.qty, 0),
-          minStock: p.minStock,
+          minStock: resolveMinStock(p, settings),
           satuan: p.satuan,
         }))
         .filter((i) => i.stok <= i.minStock);
@@ -235,6 +237,7 @@ async function runTool(storeId, name, args = {}) {
     }
 
     case 'suggest_restock': {
+      const settings = await getAlertSettings(storeId);
       const since = new Date();
       since.setUTCDate(since.getUTCDate() - 30);
       const products = await prisma.product.findMany({
@@ -246,16 +249,17 @@ async function runTool(storeId, name, args = {}) {
       });
       const suggestions = [];
       for (const p of products) {
+        const effMin = resolveMinStock(p, settings) || DEFAULT_MIN_STOCK;
         const currentStock = p.batches.reduce((s, b) => s + b.qty, 0);
         const sold30d = p.saleItems.reduce((s, it) => s + it.qty, 0);
         const avgDaily = sold30d / 30;
-        const targetStock = Math.max(p.minStock * 2, Math.ceil(avgDaily * 14));
-        if (currentStock <= p.minStock || currentStock < Math.ceil(avgDaily * 7)) {
+        const targetStock = Math.max(effMin * 2, Math.ceil(avgDaily * 14));
+        if (currentStock <= effMin || currentStock < Math.ceil(avgDaily * 7)) {
           suggestions.push({
             nama: p.nama,
             stokSaatIni: currentStock,
             terjual30Hari: sold30d,
-            saranRestockQty: Math.max(targetStock - currentStock, p.minStock),
+            saranRestockQty: Math.max(targetStock - currentStock, effMin),
             satuan: p.satuan,
           });
         }

@@ -14,7 +14,10 @@
         <h1>Keuangan & Biaya Operasional</h1>
         <p class="page-subtitle">Pantau arus kas masuk, pengeluaran restock, biaya operasional, dan laba bersih.</p>
       </div>
-      <button type="button" class="btn btn-secondary" id="exportFinBtn">Unduh CSV Keuangan</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" id="exportFinXlsxBtn">Unduh Excel Keuangan</button>
+        <button type="button" class="btn btn-secondary" id="exportFinBtn">Unduh CSV Keuangan</button>
+      </div>
     </div>
 
     <div class="toolbar">
@@ -153,8 +156,11 @@
     window.SoftSmithApp.bootstrap(() => {
       document.getElementById('opDate').value = new Date().toISOString().slice(0, 10);
       document.getElementById('applyFilterBtn').addEventListener('click', loadAll);
+      document.getElementById('exportFinXlsxBtn').addEventListener('click', () => {
+        window.SoftSmithAPI.downloadFile(`/api/reports/finance.xlsx?${getRangeQs()}`, 'laporan-keuangan.xlsx').catch((e) => window.HDD.toast(e.message, 'err'));
+      });
       document.getElementById('exportFinBtn').addEventListener('click', () => {
-        window.SoftSmithAPI.downloadCsv(`/api/reports/finance.csv?${getRangeQs()}`, 'laporan-keuangan.csv').catch((e) => window.HDD.toast(e.message, 'err'));
+        window.SoftSmithAPI.downloadFile(`/api/reports/finance.csv?${getRangeQs()}`, 'laporan-keuangan.csv').catch((e) => window.HDD.toast(e.message, 'err'));
       });
       document.getElementById('opCostForm').addEventListener('submit', async (e) => {
         e.preventDefault();

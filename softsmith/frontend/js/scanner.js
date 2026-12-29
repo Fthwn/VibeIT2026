@@ -3,6 +3,7 @@
   const HTML5_QRCODE_CDN = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
   const activeScanners = new Set();
   let libPromise = null;
+  let sharedCtx = null;
 
   function isSoundEnabled() {
     return localStorage.getItem(SOUND_KEY) !== 'off';
@@ -12,22 +13,86 @@
     localStorage.setItem(SOUND_KEY, enabled ? 'on' : 'off');
   }
 
-  function playBeep() {
+  function getAudioContext() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!sharedCtx || sharedCtx.state === 'closed') {
+      sharedCtx = new AudioCtx();
+    }
+    if (sharedCtx.state === 'suspended') {
+      sharedCtx.resume().catch(() => {});
+    }
+    return sharedCtx;
+  }
+
+  /**
+   * Loud, crisp minimarket-style scanner confirmation beep (non-blocking).
+   */
+  function playSuccessBeep() {
     if (!isSoundEnabled()) return;
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(1040, ctx.currentTime);
-      gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.14);
-      osc.connect(gain);
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2200, now);
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(2200, now);
+      filter.Q.setValueAtTime(3.2, now);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.42, now + 0.006);
+      gain.gain.setValueAtTime(0.38, now + 0.085);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
+
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.14);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch {
+      // Audio playback blocked or unavailable
+    }
+  }
+
+  /**
+   * Distinct lower double-tone buzz when a scan fails (not found / expired / over stock).
+   */
+  function playErrorBeep() {
+    if (!isSoundEnabled()) return;
+    try {
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      [
+        { start: 0, freq: 340, dur: 0.09 },
+        { start: 0.12, freq: 240, dur: 0.14 },
+      ].forEach((tone) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(tone.freq, now + tone.start);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(900, now + tone.start);
+
+        gain.gain.setValueAtTime(0.001, now + tone.start);
+        gain.gain.linearRampToValueAtTime(0.28, now + tone.start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + tone.start + tone.dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + tone.start);
+        osc.stop(now + tone.start + tone.dur + 0.01);
+      });
     } catch {
       // Audio playback blocked or unavailable
     }
@@ -97,7 +162,7 @@
 
     soundToggle.addEventListener('change', () => {
       setSoundEnabled(soundToggle.checked);
-      if (soundToggle.checked) playBeep();
+      if (soundToggle.checked) playSuccessBeep();
     });
 
     function emit(code) {
@@ -107,7 +172,7 @@
       if (clean === lastCode && now - lastTime < 1500) return;
       lastCode = clean;
       lastTime = now;
-      playBeep();
+      playSuccessBeep();
       status.textContent = `Barcode terdeteksi: ${clean}`;
       onDetected?.(clean);
     }
@@ -136,6 +201,8 @@
     }
 
     async function start() {
+      // Prime audio context inside user click gesture
+      getAudioContext();
       if (location.protocol === 'file:') {
         status.textContent = 'Kamera tidak berjalan dari file://. Jalankan lewat start.bat lalu buka http://localhost:5500.';
         return;
@@ -176,7 +243,6 @@
           return;
         }
 
-        // Fallback for desktop Chrome/Edge/Firefox/Safari without BarcodeDetector
         status.textContent = 'Menyiapkan scanner kamera...';
         await loadHtml5Qrcode();
         readerEl.hidden = false;
@@ -205,8 +271,16 @@
 
     startBtn.addEventListener('click', start);
     stopBtn.addEventListener('click', stop);
-    return { start, stop, triggerBeep: playBeep };
+    return { start, stop, triggerBeep: playSuccessBeep, triggerError: playErrorBeep };
   }
 
-  window.SoftSmithScanner = { initScanner, stopAllScanners, playBeep, isSoundEnabled, setSoundEnabled };
+  window.SoftSmithScanner = {
+    initScanner,
+    stopAllScanners,
+    playBeep: playSuccessBeep,
+    playSuccessBeep,
+    playErrorBeep,
+    isSoundEnabled,
+    setSoundEnabled,
+  };
 })();

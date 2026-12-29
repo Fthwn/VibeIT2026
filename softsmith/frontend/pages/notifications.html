@@ -111,18 +111,24 @@
         }
       });
       document.getElementById('settingsBtn').addEventListener('click', () => {
-        const s = cachedData?.settings || { lowStockThreshold: 5, expiryDaysThreshold: 30 };
+        const s = cachedData?.settings || { lowStockThreshold: 10, expiryDaysThreshold: 30, maxDiscountPercent: 100 };
         const { close } = window.HDD.openModal({
           title: 'Pengaturan Ambang Peringatan',
           contentHtml: `
             <form id="alertSettingsForm">
               <div class="field">
-                <label for="sLow">Batas default stok menipis</label>
-                <input id="sLow" name="lowStockThreshold" type="number" min="0" class="input" required value="${s.lowStockThreshold}" />
+                <label for="sLow">Batas default stok menipis (global)</label>
+                <input id="sLow" name="lowStockThreshold" type="number" min="0" class="input num" required value="${s.lowStockThreshold}" />
+                <span class="field-hint">Berlaku untuk semua produk yang tidak memiliki batas minimum khusus.</span>
               </div>
               <div class="field">
                 <label for="sExp">Peringatkan kedaluwarsa sebelum (hari)</label>
-                <input id="sExp" name="expiryDaysThreshold" type="number" min="1" max="365" class="input" required value="${s.expiryDaysThreshold}" />
+                <input id="sExp" name="expiryDaysThreshold" type="number" min="1" max="365" class="input num" required value="${s.expiryDaysThreshold}" />
+              </div>
+              <div class="field">
+                <label for="sMaxDisc">Batas maksimum diskon kasir (%)</label>
+                <input id="sMaxDisc" name="maxDiscountPercent" type="number" min="0" max="100" class="input num" required value="${s.maxDiscountPercent ?? 100}" />
+                <span class="field-hint">Berlaku saat kasir mengedit harga atau memberi diskon di halaman Penjualan.</span>
               </div>
               <div class="modal-footer">
                 <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>

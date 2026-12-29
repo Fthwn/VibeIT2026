@@ -24,16 +24,16 @@
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <input id="password" name="password" type="password" class="input" required autocomplete="current-password" />
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" class="input" required autocomplete="current-password" />
+            <button type="button" class="password-toggle" data-password-toggle="password" aria-label="Tampilkan password" aria-pressed="false"></button>
+          </div>
         </div>
         <div id="loginError" class="field-error" role="alert"></div>
         <button type="submit" class="btn btn-primary" style="width:100%;" id="loginBtn">Masuk</button>
       </form>
       <p style="margin:18px 0 0;text-align:center;">
         Belum punya akun? <a href="register.html">Daftar toko baru</a>
-      </p>
-      <p class="field-hint" style="margin:10px 0 0;text-align:center;">
-        Akun demo lokal (setelah seed): <code>demo@softsmith.id</code> / <code>demo1234</code>
       </p>
     </div>
   </main>
@@ -44,6 +44,8 @@
   <script src="../js/auth-guard.js"></script>
   <script>
     window.AuthGuard.redirectIfAuthenticated('dashboard.html');
+    window.HDD.attachPasswordToggles(document);
+
     const form = document.getElementById('loginForm');
     const errEl = document.getElementById('loginError');
     const btn = document.getElementById('loginBtn');

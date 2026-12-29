@@ -17,7 +17,8 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <select id="monthSelect" class="select" aria-label="Pilih bulan" style="width:auto;"></select>
         <select id="yearSelect" class="select" aria-label="Pilih tahun" style="width:auto;"></select>
-        <button type="button" class="btn btn-secondary" id="exportCsvBtn">Unduh Laporan CSV</button>
+        <button type="button" class="btn btn-secondary" id="exportXlsxBtn">Unduh Excel</button>
+        <button type="button" class="btn btn-secondary" id="exportCsvBtn">Unduh CSV</button>
       </div>
     </div>
 
@@ -126,11 +127,19 @@
       }
       mSel.addEventListener('change', loadStats);
       ySel.addEventListener('change', loadStats);
-      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+      const rangeStr = () => {
         const y = Number(ySel.value);
         const m = String(Number(mSel.value)).padStart(2, '0');
         const lastDay = new Date(Date.UTC(y, Number(mSel.value), 0)).getUTCDate();
-        window.SoftSmithAPI.downloadCsv(`/api/reports/sales.csv?from=${y}-${m}-01&to=${y}-${m}-${lastDay}`, `penjualan-${y}-${m}.csv`).catch((e) => window.HDD.toast(e.message, 'err'));
+        return { y, m, qs: `from=${y}-${m}-01&to=${y}-${m}-${lastDay}` };
+      };
+      document.getElementById('exportXlsxBtn').addEventListener('click', () => {
+        const { y, m, qs } = rangeStr();
+        window.SoftSmithAPI.downloadFile(`/api/reports/sales.xlsx?${qs}`, `penjualan-${y}-${m}.xlsx`).catch((e) => window.HDD.toast(e.message, 'err'));
+      });
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const { y, m, qs } = rangeStr();
+        window.SoftSmithAPI.downloadFile(`/api/reports/sales.csv?${qs}`, `penjualan-${y}-${m}.csv`).catch((e) => window.HDD.toast(e.message, 'err'));
       });
       loadStats();
     });

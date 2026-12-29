@@ -181,6 +181,69 @@
     return `<span class="badge ${info.cls}">${escapeHtml(info.label)}</span>`;
   }
 
+  function todayDateStr() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function computeUnitPricing({ originalPrice, customPrice = null, discountType = null, discountValue = null }) {
+    const base = Math.max(0, Math.round(Number(originalPrice) || 0));
+    let finalPrice = base;
+    let discountAmount = 0;
+    let normType = null;
+    let normValue = null;
+
+    if (discountType === 'percent') {
+      const pct = Math.min(100, Math.max(0, Number(discountValue) || 0));
+      discountAmount = Math.round((base * pct) / 100);
+      finalPrice = Math.max(0, base - discountAmount);
+      normType = pct > 0 ? 'percent' : null;
+      normValue = pct > 0 ? Math.round(pct) : null;
+    } else if (discountType === 'nominal') {
+      const nom = Math.min(base, Math.max(0, Math.round(Number(discountValue) || 0)));
+      discountAmount = nom;
+      finalPrice = Math.max(0, base - discountAmount);
+      normType = nom > 0 ? 'nominal' : null;
+      normValue = nom > 0 ? nom : null;
+    } else if (customPrice !== null && customPrice !== undefined && customPrice !== '') {
+      const cp = Math.max(0, Math.round(Number(customPrice) || 0));
+      finalPrice = cp;
+      if (cp < base) {
+        discountAmount = base - cp;
+        normType = 'nominal';
+        normValue = discountAmount;
+      } else if (cp > base) {
+        normType = 'override';
+        normValue = cp;
+      }
+    }
+
+    return { originalPrice: base, finalPrice, discountType: normType, discountValue: normValue, discountAmount };
+  }
+
+  const EYE_OPEN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.58 10.58a2 2 0 1 0 2.83 2.83"/><path d="M9.88 5.09A10.94 10.94 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.17 4.24"/><path d="M6.61 6.61A17.6 17.6 0 0 0 2 12s3.5 7 10 7a10.9 10.9 0 0 0 5.39-1.61"/></svg>';
+
+  function attachPasswordToggles(root = document) {
+    root.querySelectorAll('[data-password-toggle]').forEach((btn) => {
+      if (btn.dataset.wired) return;
+      btn.dataset.wired = '1';
+      btn.innerHTML = EYE_OPEN_SVG;
+      const target = document.getElementById(btn.dataset.passwordToggle);
+      if (!target) return;
+      btn.addEventListener('click', () => {
+        const show = target.type === 'password';
+        target.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-pressed', String(show));
+        btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
+      });
+    });
+  }
+
   window.HDD = {
     toast,
     openModal,
@@ -188,6 +251,9 @@
     toggleTheme,
     formatRupiah,
     formatDate,
+    todayDateStr,
+    computeUnitPricing,
+    attachPasswordToggles,
     escapeHtml,
     statusBadge,
   };
