@@ -5,3 +5,7 @@ const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, () => {
   console.log(`SoftSmith API listening on http://localhost:${PORT}`);
 });
+app.get('/', (req, res) => {
+  res.send('Backend berhasil jalan!');
+});
+module.exports = app;
