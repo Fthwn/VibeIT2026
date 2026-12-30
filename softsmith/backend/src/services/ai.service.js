@@ -279,18 +279,121 @@ export function sanitizeUserMessage(text) {
     .slice(0, 1000);
 }
 
+const DISCLAIMER = 'AI dapat membuat kesalahan, verifikasi data penting.';
+
+function toOpenAiTools() {
+  return TOOL_DECLARATIONS.map((t) => ({
+    type: 'function',
+    function: {
+      name: t.name,
+      description: t.description,
+      parameters: {
+        type: 'object',
+        properties: Object.fromEntries(
+          Object.entries(t.parameters.properties || {}).map(([k, v]) => [
+            k,
+            { ...v, type: String(v.type || 'string').toLowerCase() },
+          ])
+        ),
+        ...(t.parameters.required ? { required: t.parameters.required } : {}),
+      },
+    },
+  }));
+}
+
+async function runGroqChat({ apiKey, storeId, message, history = [] }) {
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    ...history.slice(-10).map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      content: m.content,
+    })),
+    { role: 'user', content: message },
+  ];
+  const tools = toOpenAiTools();
+  let totalTokens = 0;
+
+  for (let round = 0; round < 5; round += 1) {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ model, messages, tools, tool_choice: 'auto', max_tokens: 512 }),
+    });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(`Groq HTTP ${res.status}: ${errText.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    totalTokens += data.usage?.total_tokens || 0;
+    const msg = data.choices?.[0]?.message;
+    if (!msg) break;
+
+    const toolCalls = msg.tool_calls || [];
+    if (!toolCalls.length) {
+      return {
+        reply: msg.content?.trim() || 'Maaf, saya belum bisa menyusun jawaban dari data toko saat ini.',
+        tokens: totalTokens,
+        disclaimer: DISCLAIMER,
+      };
+    }
+
+    messages.push(msg);
+    for (const call of toolCalls) {
+      let args = {};
+      try {
+        args = call.function?.arguments ? JSON.parse(call.function.arguments) : {};
+      } catch {
+        args = {};
+      }
+      const result = await runTool(storeId, call.function?.name, args);
+      messages.push({
+        role: 'tool',
+        tool_call_id: call.id,
+        content: JSON.stringify(result),
+      });
+    }
+  }
+
+  return {
+    reply: 'Maaf, saya belum bisa menyusun jawaban dari data toko saat ini.',
+    tokens: totalTokens,
+    disclaimer: DISCLAIMER,
+  };
+}
+
 export async function runAiChat({ storeId, message, history = [] }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  const groqKey = process.env.GROQ_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (!groqKey && !geminiKey) {
     return {
-      reply: 'SoftSmith AI belum terhubung karena `GEMINI_API_KEY` belum diisi di server. Data toko Anda tetap bisa dilihat langsung di menu Dashboard, Produk, dan Statistik.',
+      reply: 'SoftSmith AI belum terhubung karena `GROQ_API_KEY` atau `GEMINI_API_KEY` belum diisi di server. Data toko Anda tetap bisa dilihat langsung di menu Dashboard, Produk, dan Statistik.',
       tokens: 0,
-      disclaimer: 'AI dapat membuat kesalahan, verifikasi data penting.',
+      disclaimer: DISCLAIMER,
     };
   }
 
+  if (groqKey) {
+    try {
+      return await runGroqChat({ apiKey: groqKey, storeId, message, history });
+    } catch (err) {
+      console.error('Groq error:', err.message);
+      if (!geminiKey) {
+        return {
+          reply: 'AI sedang sibuk, silakan coba lagi sebentar lagi.',
+          tokens: 0,
+          disclaimer: DISCLAIMER,
+        };
+      }
+    }
+  }
+
   try {
-    const genAI = new GoogleGenerativeAI(apiKey);
+    const genAI = new GoogleGenerativeAI(geminiKey);
     const model = genAI.getGenerativeModel({
       model: 'gemini-2.5-flash',
       systemInstruction: SYSTEM_PROMPT,
@@ -323,17 +426,13 @@ export async function runAiChat({ storeId, message, history = [] }) {
 
     const reply = response.text?.() || 'Maaf, saya belum bisa menyusun jawaban dari data toko saat ini.';
     const tokens = response.usageMetadata?.totalTokenCount || 0;
-    return {
-      reply,
-      tokens,
-      disclaimer: 'AI dapat membuat kesalahan, verifikasi data penting.',
-    };
+    return { reply, tokens, disclaimer: DISCLAIMER };
   } catch (err) {
     console.error('Gemini error:', err.message);
     return {
       reply: 'AI sedang sibuk, silakan coba lagi sebentar lagi.',
       tokens: 0,
-      disclaimer: 'AI dapat membuat kesalahan, verifikasi data penting.',
+      disclaimer: DISCLAIMER,
     };
   }
 }
