@@ -1923,3 +1923,1245 @@ tbody tr:hover {
   flex: 1;
   min-width: 0;
 }
+
+/* ============================================================
+   MOBILE UI FIX — hanya untuk layar <= 960px
+   Desktop/laptop (>960px) tidak berubah.
+   Tempel di bagian paling bawah css/prd.css
+   ============================================================ */
+
+@media (max-width: 960px) {
+  /* Atribut hidden harus menang atas display:flex / inline-flex */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* Cegah grid item memaksa lebar halaman keluar layar */
+  #app-root .split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app-root .split-grid > * {
+    min-width: 0;
+  }
+  #app-root .panel {
+    min-width: 0;
+  }
+
+  /* Sidebar mobile: muat di viewport dinamis & lebih ringkas */
+  #app-root .sidebar {
+    height: 100dvh;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  #app-root .sidebar-brand {
+    padding: 2px 6px 10px;
+    margin-bottom: 10px;
+  }
+  #app-root .nav-group-label {
+    padding: 8px 8px 2px;
+    font-size: 0.68rem;
+  }
+  #app-root .nav-link {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+  }
+  #app-root .sidebar-footer {
+    padding-top: 8px;
+  }
+  #app-root .sidebar-footer .btn {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Ruang konten + ruang bawah untuk FAB AI */
+  #app-root .page-content {
+    padding: 14px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  /* Header halaman + tombol aksi */
+  #app-root .page-header {
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  #app-root .page-header h1 {
+    font-size: 1.4rem;
+  }
+  #app-root .page-subtitle {
+    font-size: 0.88rem;
+  }
+  #app-root .page-header > div:not(:first-child) {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #app-root .page-header > div:not(:first-child) .btn,
+  #app-root .page-header > div:not(:first-child) .select {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Panel lebih lega di layar kecil */
+  #app-root .panel {
+    padding: 16px;
+    border-radius: var(--radius-md);
+  }
+  #app-root .panel-title {
+    font-size: 1rem;
+  }
+
+  /* Metrics jadi 2x2 supaya tidak terlalu tinggi */
+  #app-root .metrics-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #app-root .metric-cell {
+    padding: 14px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  #app-root .metric-cell:nth-child(2n) {
+    border-right: 0;
+  }
+  #app-root .metric-cell:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+  #app-root .metric-label {
+    font-size: 0.78rem;
+  }
+  #app-root .metric-value {
+    font-size: 1.12rem;
+  }
+
+  /* Toolbar: input/select/tombol full-width bertumpuk rapi */
+  #app-root .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  #app-root .toolbar .input,
+  #app-root .toolbar .select {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+  }
+  #app-root .toolbar .btn {
+    width: 100%;
+  }
+  #app-root .toolbar > label:not(.sr-only) {
+    margin-bottom: -2px;
+    font-size: 0.8rem;
+  }
+
+  /* Panel header + input tanggal riwayat restock */
+  #app-root .panel-header {
+    gap: 8px;
+  }
+  #historyDate {
+    width: 100% !important;
+  }
+
+  /* Alert banner */
+  #app-root .alert-banner {
+    padding: 12px;
+    font-size: 0.88rem;
+  }
+  #app-root .alert-banner .btn {
+    width: 100%;
+  }
+
+  /* Tabel: scroll horizontal rapi, kolom tidak terjepit */
+  .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap table {
+    min-width: 460px;
+  }
+  #productsContainer table {
+    min-width: 820px;
+  }
+  #cartContainer table {
+    min-width: 660px;
+  }
+  #salesContainer table {
+    min-width: 700px;
+  }
+  #historyContainer table {
+    min-width: 560px;
+  }
+  #productsTable table {
+    min-width: 560px;
+  }
+  #entriesContainer table {
+    min-width: 520px;
+  }
+  #opListContainer table {
+    min-width: 460px;
+  }
+  #fbHistory table {
+    min-width: 560px;
+  }
+  #topProducts table,
+  #categoryStats table {
+    min-width: 420px;
+  }
+
+  .table-wrap th,
+  .table-wrap td {
+    padding: 10px 8px;
+    font-size: 0.86rem;
+  }
+  .table-wrap th {
+    white-space: nowrap;
+  }
+  .table-wrap td.num {
+    white-space: nowrap;
+  }
+
+  /* Pagination */
+  #app-root .pagination {
+    flex-wrap: wrap;
+    justify-content: stretch;
+    gap: 8px;
+  }
+  #app-root .pagination > span {
+    flex: 1 1 100%;
+  }
+  #app-root .pagination .btn {
+    flex: 1;
+  }
+
+  /* Scanner: tombol & status tidak memotong layar */
+  .scanner-box {
+    padding: 12px;
+  }
+  .scanner-box .field-hint {
+    overflow-wrap: anywhere;
+  }
+  .scanner-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .scanner-controls > div {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .scanner-controls > div .btn {
+    flex: 1 1 auto;
+  }
+  .scanner-controls label {
+    align-self: flex-start;
+    font-size: 0.82rem;
+  }
+
+  /* Dropdown pencarian produk */
+  .ps-dropdown {
+    max-height: 50vh;
+  }
+  .ps-item {
+    padding: 10px;
+  }
+  .ps-item-meta strong {
+    font-size: 0.88rem;
+  }
+  .ps-item-right {
+    font-size: 0.78rem;
+  }
+
+  /* Modal & auth */
+  .modal {
+    padding: 16px;
+    max-height: 92dvh;
+  }
+  .modal-footer .btn {
+    flex: 1 1 auto;
+  }
+  .auth-page {
+    padding: 18px 12px;
+  }
+  .auth-panel {
+    padding: 22px 18px;
+  }
+  .auth-panel h1 {
+    font-size: 1.35rem;
+  }
+
+  /* State box */
+  .state-box {
+    padding: 24px 12px;
+  }
+
+  /* FAB Asisten AI jadi tombol bulat kecil "AI" agar tidak menutupi konten */
+  .ai-fab {
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    width: 52px;
+    height: 52px;
+    min-height: 52px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    justify-content: center;
+  }
+  .ai-fab::after {
+    content: "AI";
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  /* Toast naik di atas FAB */
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    max-width: none;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — TAMBAHAN (override patch sebelumnya)
+   Tempel setelah blok MOBILE UI FIX (final).
+   Desktop >960px tidak terpengaruh.
+   ============================================================ */
+
+@media (max-width: 960px) {
+  /* Sidebar lebih ramping: tidak menutupi layar saat hamburger diklik */
+  #app-root .sidebar {
+    width: min(220px, 64vw);
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  #app-root .sidebar-brand .brand { font-size: 0.95rem; gap: 6px; }
+  #app-root .brand-logo { width: 28px; height: 28px; }
+  #app-root .nav-link { padding: 0 8px; font-size: 0.86rem; min-height: 38px; }
+  #app-root .nav-group-label { padding: 8px 6px 2px; }
+}
+
+@media (max-width: 640px) {
+  /* ---------- 1. FAB AI kembali bertuliskan "Asisten AI" (pill kecil) ---------- */
+  .ai-fab {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    width: auto;
+    height: auto;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    gap: 4px;
+    justify-content: center;
+  }
+  .ai-fab::after { content: none; }
+
+  /* Ruang bawah & toast disesuaikan dengan FAB yang lebih kecil */
+  #app-root .page-content {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .toast-container {
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- 2. Tabel: tidak di-scroll, dipadatkan agar muat layar ---------- */
+  .table-wrap {
+    overflow-x: auto; /* fallback kalau di layar super sempit masih perlu */
+  }
+  .table-wrap table {
+    min-width: 0 !important;   /* batalkan min-width besar dari patch sebelumnya */
+    width: 100%;
+    table-layout: auto;
+  }
+  .table-wrap th,
+  .table-wrap td {
+    padding: 5px 3px;
+    font-size: 0.7rem;
+    line-height: 1.2;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .table-wrap th {
+    font-size: 0.66rem;
+    white-space: normal;
+  }
+  .table-wrap td.num { white-space: normal; }
+  .table-wrap .field-hint { font-size: 0.64rem; }
+  .table-wrap .badge {
+    font-size: 0.62rem;
+    padding: 2px 5px;
+    white-space: normal;
+  }
+  .table-wrap .btn,
+  .table-wrap .btn-sm {
+    min-height: 24px;
+    padding: 2px 5px;
+    font-size: 0.64rem;
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+  }
+  .price-cell { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .price-edit-btn { min-height: 22px; min-width: 22px; padding: 2px 3px; }
+  #cartContainer input[type="number"] {
+    width: 100% !important;
+    min-width: 0;
+    min-height: 30px;
+    padding: 2px 4px;
+    font-size: 0.78rem;
+  }
+
+  /* ---------- 3. Kasir (FEFO): header & form lebih rapi ---------- */
+  #app-root .split-grid { gap: 14px; }
+  #app-root .panel { padding: 14px; }
+  #app-root .page-header { margin-bottom: 12px; gap: 10px; }
+  #app-root .page-header h1 { font-size: 1.28rem; }
+  #app-root .page-subtitle {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  #app-root .panel-title { margin-bottom: 10px !important; }
+  #app-root .field { margin-bottom: 10px; gap: 4px; }
+  #app-root .field label { font-size: 0.82rem; }
+  #app-root .input,
+  #app-root .select,
+  #app-root .textarea {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 0.88rem;
+  }
+  .scanner-box { padding: 10px; }
+  .scanner-box .field-hint {
+    font-size: 0.76rem;
+    line-height: 1.3;
+  }
+  .scanner-controls { margin-top: 8px; gap: 8px; }
+  .scanner-controls .btn-sm { min-height: 34px; }
+  #cartContainer .state-box { padding: 20px 12px; }
+}
+
+
+/* ============================================================
+   MOBILE UI FIX — TAHAP 3 (final)
+   - Judul fitur dibungkus kotak rapi (hug content, tidak full-width)
+   - Semua tabel jadi kartu bertumpuk (tanpa scroll, tanpa kata terpotong)
+   Hanya aktif <= 640px. Desktop tidak berubah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* ---------- A. Judul halaman dalam kotak rapi ---------- */
+  #app-root .page-header {
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  #app-root .page-header > div:first-child {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--grad-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    box-shadow: var(--shadow-soft);
+  }
+  #app-root .page-header h1 {
+    font-size: 1.12rem;
+    margin: 0;
+    line-height: 1.2;
+  }
+  #app-root .page-subtitle {
+    font-size: 0.76rem;
+    margin: 4px 0 0;
+    line-height: 1.35;
+  }
+
+  /* ---------- B. Judul panel jadi chip kecil ---------- */
+  #app-root .panel-title {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 5px 12px;
+    font-size: 0.86rem;
+    line-height: 1.25;
+    margin: 0 0 12px !important;
+  }
+  #app-root .panel-header .panel-title { margin-bottom: 0 !important; }
+
+  /* ---------- C. Tabel jadi kartu bertumpuk ---------- */
+  #app-root .table-wrap { overflow: visible !important; }
+  #app-root .table-wrap table {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    border: 0 !important;
+  }
+  #app-root .table-wrap thead { display: none !important; }
+  #app-root .table-wrap tbody { display: block !important; }
+  #app-root .table-wrap tr {
+    display: block !important;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-soft);
+  }
+  #app-root .table-wrap tbody tr:last-child { margin-bottom: 0; }
+
+  #app-root .table-wrap td {
+    display: block !important;
+    position: relative;
+    padding: 5px 0 5px 86px !important;
+    border: 0 !important;
+    font-size: 0.84rem !important;
+    line-height: 1.35;
+    text-align: left !important;
+    white-space: normal !important;
+    word-break: normal !important;
+    overflow-wrap: break-word !important;
+  }
+  #app-root .table-wrap td::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 78px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+  #app-root .table-wrap td[colspan] {
+    padding-left: 0 !important;
+    text-align: center !important;
+  }
+  #app-root .table-wrap td[colspan]::before { content: none !important; }
+
+  /* Label kolom per tabel */
+  #productsContainer td:nth-child(1)::before { content: "Produk"; }
+  #productsContainer td:nth-child(2)::before { content: "Barcode"; }
+  #productsContainer td:nth-child(3)::before { content: "Kategori"; }
+  #productsContainer td:nth-child(4)::before { content: "Harga Jual"; }
+  #productsContainer td:nth-child(5)::before { content: "Stok"; }
+  #productsContainer td:nth-child(6)::before { content: "Kedaluwarsa"; }
+  #productsContainer td:nth-child(7)::before { content: "Aksi"; }
+
+  #salesContainer td:nth-child(1)::before { content: "Tanggal"; }
+  #salesContainer td:nth-child(2)::before { content: "Metode"; }
+  #salesContainer td:nth-child(3)::before { content: "Jumlah"; }
+  #salesContainer td:nth-child(4)::before { content: "Total"; }
+  #salesContainer td:nth-child(5)::before { content: "Laba Kotor"; }
+  #salesContainer td:nth-child(6)::before { content: "Aksi"; }
+
+  #entriesContainer td:nth-child(1)::before { content: "Tanggal"; }
+  #entriesContainer td:nth-child(2)::before { content: "Tipe"; }
+  #entriesContainer td:nth-child(3)::before { content: "Catatan"; }
+  #entriesContainer td:nth-child(4)::before { content: "Nominal"; }
+
+  #opListContainer td:nth-child(1)::before { content: "Tanggal"; }
+  #opListContainer td:nth-child(2)::before { content: "Kategori"; }
+  #opListContainer td:nth-child(3)::before { content: "Nominal"; }
+  #opListContainer td:nth-child(4)::before { content: "Aksi"; }
+
+  #historyContainer td:nth-child(1)::before { content: "Restock"; }
+  #historyContainer td:nth-child(2)::before { content: "Produk"; }
+  #historyContainer td:nth-child(3)::before { content: "Qty"; }
+  #historyContainer td:nth-child(4)::before { content: "Harga Beli"; }
+  #historyContainer td:nth-child(5)::before { content: "Total"; }
+
+  #fbHistory td:nth-child(1)::before { content: "Tanggal"; }
+  #fbHistory td:nth-child(2)::before { content: "Kategori"; }
+  #fbHistory td:nth-child(3)::before { content: "Pesan"; }
+  #fbHistory td:nth-child(4)::before { content: "Status"; }
+
+  #productsTable td:nth-child(1)::before { content: "Produk"; }
+  #productsTable td:nth-child(2)::before { content: "Kategori"; }
+  #productsTable td:nth-child(3)::before { content: "Stok"; }
+  #productsTable td:nth-child(4)::before { content: "Status"; }
+  #productsTable td:nth-child(5)::before { content: "Kedaluwarsa"; }
+
+  #topProducts td:nth-child(1)::before { content: "Produk"; }
+  #topProducts td:nth-child(2)::before { content: "Terjual"; }
+  #topProducts td:nth-child(3)::before { content: "Omzet"; }
+
+  #categoryStats td:nth-child(1)::before { content: "Kategori"; }
+  #categoryStats td:nth-child(2)::before { content: "Qty"; }
+  #categoryStats td:nth-child(3)::before { content: "Omzet"; }
+
+  #cartContainer td:nth-child(1)::before { content: "Produk"; }
+  #cartContainer td:nth-child(2)::before { content: "Harga"; }
+  #cartContainer td:nth-child(3)::before { content: "Qty"; }
+  #cartContainer td:nth-child(4)::before { content: "Subtotal"; }
+  #cartContainer td:nth-child(5)::before { content: "Aksi"; }
+  #cartContainer input[type="number"] {
+    width: 90px !important;
+    min-height: 34px;
+  }
+  #app-root .table-wrap .price-cell {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — TAHAP 4
+   Perbaiki label "KEDALUWARSA" yang patah ke bawah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  #app-root .table-wrap td {
+    padding-left: 102px !important;   /* ruang untuk label + gap */
+  }
+  #app-root .table-wrap td::before {
+    width: 94px;                      /* cukup untuk "KEDALUWARSA" */
+    font-size: 0.62rem;               /* sedikit lebih kecil */
+    letter-spacing: 0;                /* hilangkan spasi antar huruf */
+    line-height: 1.25;
+    white-space: nowrap;              /* jangan pernah patah baris */
+    overflow: visible;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — TAHAP 5
+   Perbaiki tabel di dalam modal (modal ada di luar #app-root,
+   jadi tidak ikut jadi kartu dari Tahap 3). Blok ini
+   mengembalikan keterbacaan tabel modal: ukuran normal
+   + scroll horizontal saat konten melebihi lebar modal.
+   Hanya aktif <= 640px. Desktop tidak berubah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  .modal .table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal .table-wrap table {
+    min-width: 400px !important;   /* batalkan min-width:0 dari Tahap 2 */
+    width: 100%;
+    table-layout: auto;
+  }
+  .modal .table-wrap th,
+  .modal .table-wrap td {
+    padding: 8px 8px !important;
+    font-size: 0.82rem !important;
+    line-height: 1.35 !important;
+    word-break: normal !important;         /* jangan potong per suku kata */
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
+    vertical-align: top;
+  }
+  .modal .table-wrap th {
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+  }
+  .modal .table-wrap td.num {
+    white-space: nowrap !important;
+  }
+  .modal .table-wrap .field-hint {
+    font-size: 0.72rem !important;
+  }
+  .modal .table-wrap .badge {
+    font-size: 0.68rem !important;
+    padding: 3px 7px !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — TAHAP 6 (pengaman font cadangan)
+   ============================================================ */
+@media (max-width: 640px) {
+  #app-root .table-wrap td {
+    padding-left: 110px !important;
+  }
+  #app-root .table-wrap td::before {
+    width: 102px;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — LANDING PAGE (index.html)
+   Hanya aktif <= 640px. Desktop/laptop tidak berubah.
+   Tempel di baris paling bawah css/prd.css
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* ---------- Container & Header ---------- */
+  .landing-nav .container {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .landing-nav-inner {
+    min-height: 58px;
+    gap: 8px;
+  }
+
+  /* Brand: tidak terpotong, tetap di kiri */
+  .landing-nav .brand {
+    order: 1;
+    margin-right: auto;
+    flex-shrink: 0;
+    gap: 6px;
+    font-size: 0.98rem;
+    white-space: nowrap;
+  }
+  .landing-nav .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* Actions (tema + Masuk) di kanan, sebelum hamburger */
+  .landing-nav-actions {
+    order: 2;
+    gap: 6px;
+  }
+  .landing-nav-actions .btn-icon {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+  }
+  .landing-nav-actions .btn-sm {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 0.8rem;
+  }
+
+  /* Sembunyikan CTA header di HP agar tidak menumpuk.
+     CTA tetap tersedia di hero & sticky bottom bar. */
+  .landing-nav-actions #ctaButton {
+    display: none;
+  }
+
+  /* Hamburger paling kanan */
+  .landing-menu-btn {
+    order: 3;
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    flex-shrink: 0;
+  }
+
+  /* Dropdown menu HP lebih rapi */
+  .landing-links {
+    top: calc(100% + 1px);
+    padding: 8px 14px;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+  }
+  .landing-links a {
+    padding: 12px 0;
+    font-size: 0.95rem;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: 28px 0 40px;
+  }
+  .hero-grid {
+    gap: 24px;
+  }
+  .hero h1 {
+    font-size: clamp(1.55rem, 6.5vw, 1.95rem);
+    line-height: 1.16;
+    margin-bottom: 12px;
+    overflow-wrap: break-word;
+  }
+  .hero p {
+    font-size: 0.92rem;
+    line-height: 1.5;
+    margin-bottom: 18px;
+    max-width: 100%;
+  }
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .hero-actions .btn {
+    width: 100%;
+  }
+
+  /* Microcopy: centang sejajar baris pertama, bukan di tengah */
+  .hero-microcopy {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    margin-top: 12px;
+    text-align: left;
+  }
+  .hero-microcopy::before {
+    flex-shrink: 0;
+    line-height: 1.4;
+  }
+
+  /* Panel di hero */
+  .hero aside.panel {
+    padding: 16px;
+  }
+  .feature-list li {
+    padding: 14px 0;
+  }
+
+  /* ---------- Section landing lain (ringkas & proporsional) ---------- */
+  .section {
+    padding: 40px 0;
+  }
+  .section-heading {
+    margin-bottom: 20px;
+  }
+  .section-heading h2 {
+    font-size: 1.35rem;
+  }
+  .step-card {
+    padding: 18px;
+  }
+  .faq-item summary {
+    padding: 14px 16px;
+  }
+  .faq-item p {
+    padding: 0 16px 14px;
+  }
+  .cta-band {
+    padding: 36px 0;
+  }
+  .cta-band h2 {
+    font-size: 1.3rem;
+  }
+  .landing-footer .footer-grid {
+    padding: 32px 0 20px;
+  }
+
+  /* ---------- Sticky bottom CTA ---------- */
+  body {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .mobile-cta {
+    padding: 8px 14px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .mobile-cta span {
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+  .mobile-cta .btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+    flex-shrink: 0;
+  }
+
+  /* Posisi back-to-top & cookie banner ikut disesuaikan */
+  .back-to-top {
+    bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .cookie-banner {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — LANDING PAGE V2
+   - Judul hero dalam kotak rapi (seperti page-header di app)
+   - Ritme vertikal lebih efisien (tidak penuh)
+   Hanya aktif <= 640px. Desktop tidak berubah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* ---------- Hero: judul dalam kotak ---------- */
+  .hero {
+    padding: 18px 0 24px;
+  }
+  .hero-grid {
+    gap: 14px;
+  }
+  .hero h1 {
+    display: inline-block;
+    width: fit-content;
+    max-width: 100%;
+    background: var(--grad-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    box-shadow: var(--shadow-soft);
+    font-size: 1.3rem;
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+    margin: 0 0 10px;
+  }
+  .hero p {
+    font-size: 0.86rem;
+    line-height: 1.45;
+    margin: 0 0 12px;
+    max-width: 100%;
+  }
+
+  /* Tombol hero lebih ringkas, tidak mengambil banyak ruang */
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .hero-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    font-size: 0.9rem;
+  }
+  .hero-actions .btn-secondary {
+    min-height: 38px;
+    font-size: 0.86rem;
+  }
+
+  /* Microcopy menyatu di bawah tombol */
+  .hero-microcopy {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 0;
+    font-size: 0.76rem;
+    line-height: 1.35;
+  }
+
+  /* Panel "Alur Inti Toko" lebih ringkas */
+  .hero aside.panel {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+  }
+  .hero aside.panel .panel-header {
+    margin-bottom: 4px;
+  }
+  .hero aside.panel .panel-header strong {
+    font-size: 0.86rem;
+  }
+  .hero aside.panel .feature-list li {
+    padding: 9px 0;
+  }
+  .hero aside.panel .feature-list strong {
+    font-size: 0.86rem;
+    margin-bottom: 2px;
+  }
+  .hero aside.panel .feature-list span {
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  /* ---------- Section lain lebih efisien ---------- */
+  .section {
+    padding: 30px 0;
+  }
+  .section-heading {
+    margin-bottom: 16px;
+  }
+  .section-heading h2 {
+    font-size: 1.2rem;
+    line-height: 1.25;
+  }
+  .section-heading p {
+    font-size: 0.84rem;
+    line-height: 1.4;
+  }
+  .step-card {
+    padding: 14px;
+    gap: 8px;
+  }
+  .step-num {
+    width: 32px;
+    height: 32px;
+    font-size: 0.95rem;
+  }
+  .step-card strong {
+    font-size: 0.92rem;
+  }
+  .step-card p {
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+  .faq-item summary {
+    padding: 12px 14px;
+    font-size: 0.9rem;
+  }
+  .faq-item p {
+    padding: 0 14px 12px;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .cta-band {
+    padding: 28px 0;
+  }
+  .cta-band h2 {
+    font-size: 1.15rem;
+  }
+  .cta-band p {
+    font-size: 0.84rem;
+  }
+  .landing-footer .footer-grid {
+    padding: 28px 0 18px;
+    gap: 20px;
+  }
+  .landing-footer .footer-brand p {
+    font-size: 0.82rem;
+  }
+  .landing-footer .footer-col strong {
+    font-size: 0.78rem;
+    margin-bottom: 8px;
+  }
+  .landing-footer .footer-links a {
+    font-size: 0.84rem;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — LANDING PAGE V3
+   - Judul + deskripsi menyatu dalam satu kotak terstruktur
+   - Tipografi dirapikan (line-height, ukuran, pemisah)
+   Hanya aktif <= 640px. Desktop tidak berubah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* ---------- Kartu gabungan: h1 (atas) + h1+p (bawah) ---------- */
+  .hero h1 {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    padding: 13px 14px 10px;
+    margin: 0;
+    font-size: 1.14rem;          /* lebih proporsional di HP */
+    font-weight: 700;
+    line-height: 1.36;           /* tidak menumpuk */
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    overflow-wrap: break-word;
+    box-shadow:
+      0 -3px 10px rgba(120, 90, 50, 0.05),
+      -2px 0 8px rgba(120, 90, 50, 0.06),
+      2px 0 8px rgba(120, 90, 50, 0.06);
+  }
+
+  .hero h1 + p {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    background: var(--surface-alt);   /* bagian bawah kotak, sedikit kontras */
+    border: 1px solid var(--border);
+    border-top: 1px solid var(--border); /* garis pemisah judul & deskripsi */
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    padding: 9px 14px 13px;
+    margin: 0 0 14px;
+    font-size: 0.82rem;
+    font-weight: 400;
+    line-height: 1.48;
+    letter-spacing: 0;
+    color: var(--muted);
+    overflow-wrap: break-word;
+    box-shadow:
+      0 6px 16px rgba(120, 90, 50, 0.08),
+      -2px 0 8px rgba(120, 90, 50, 0.06),
+      2px 0 8px rgba(120, 90, 50, 0.06);
+  }
+
+  /* Shadow versi gelap */
+  [data-theme="dark"] .hero h1 {
+    box-shadow:
+      0 -3px 10px rgba(0, 0, 0, 0.18),
+      -2px 0 8px rgba(0, 0, 0, 0.22),
+      2px 0 8px rgba(0, 0, 0, 0.22);
+  }
+  [data-theme="dark"] .hero h1 + p {
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.32),
+      -2px 0 8px rgba(0, 0, 0, 0.22),
+      2px 0 8px rgba(0, 0, 0, 0.22);
+  }
+
+  /* ---------- Perbaiki microcopy (sebelumnya kena override .hero p) ---------- */
+  .hero .hero-microcopy {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 10px 0 0;
+    font-size: 0.76rem;
+    line-height: 1.38;
+    color: var(--muted);
+  }
+  .hero .hero-microcopy::before {
+    flex-shrink: 0;
+    line-height: 1.38;
+  }
+
+  /* Rapikan jarak tombol hero */
+  .hero-actions {
+    margin-bottom: 0;
+  }
+}
+
+/* ============================================================
+   MOBILE UI FIX — LANDING PAGE V4
+   - Dropdown hamburger jadi kartu melayang ringkas & elegan
+   - Sticky bottom CTA lebih menarik (pill badge + tombol bulat)
+   Hanya aktif <= 640px. Desktop tidak berubah.
+   ============================================================ */
+
+@media (max-width: 640px) {
+  /* ---------- 1. Dropdown Hamburger: Floating Compact Card ---------- */
+  .landing-links {
+    top: calc(100% + 6px);
+    left: auto;
+    right: 0;                      /* sejajar tepi kanan tombol hamburger */
+    width: min(224px, calc(100vw - 28px));
+    padding: 6px;
+    gap: 2px;
+    background: var(--grad-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow:
+      0 12px 28px rgba(120, 90, 50, 0.16),
+      0 2px 8px rgba(120, 90, 50, 0.08);
+    max-height: calc(100dvh - 80px);
+    overflow-y: auto;
+    transform-origin: top right;
+    animation: ssMenuPop 160ms ease-out;
+  }
+  [data-theme="dark"] .landing-links {
+    box-shadow:
+      0 12px 30px rgba(0, 0, 0, 0.55),
+      0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .landing-links a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 10px 12px;
+    border-bottom: 0;
+    border-radius: var(--radius-sm);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 140ms ease, color 140ms ease, padding-left 140ms ease;
+  }
+  .landing-links a::after {
+    content: "›";
+    font-size: 1.05rem;
+    font-weight: 400;
+    color: var(--muted-soft);
+    line-height: 1;
+    transition: transform 140ms ease, color 140ms ease;
+  }
+  .landing-links a:hover,
+  .landing-links a:active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding-left: 14px;
+  }
+  .landing-links a:hover::after,
+  .landing-links a:active::after {
+    color: var(--accent);
+    transform: translateX(2px);
+  }
+
+  /* ---------- 2. Sticky Bottom CTA lebih hidup ---------- */
+  .mobile-cta {
+    background: var(--grad-card);
+    border-top: 1px solid var(--border);
+    padding: 8px 12px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 8px;
+    box-shadow: 0 -8px 24px rgba(120, 90, 50, 0.12);
+  }
+  [data-theme="dark"] .mobile-cta {
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Teks kiri jadi pill badge hijau dengan ikon centang */
+  .mobile-cta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px 5px 6px;
+    border-radius: 999px;
+    background: var(--ok-bg);
+    border: 1px solid rgba(58, 155, 95, 0.24);
+    color: var(--ok-text);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.005em;
+  }
+  .mobile-cta span::before {
+    content: "✓";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--green);
+    color: #ffffff;
+    font-size: 0.64rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* Tombol Daftar Gratis: bulat penuh + glow hangat */
+  .mobile-cta .btn-primary {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: linear-gradient(135deg, var(--warm) 0%, var(--warm-hover) 100%);
+    color: var(--warm-ink);
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.35) inset,
+      0 4px 12px rgba(230, 180, 80, 0.35);
+  }
+}
+
+@keyframes ssMenuPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================================
+   A11Y FIX — prefers-reduced-motion mencakup animation
+   Tempel di baris paling bawah css/prd.css
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+  }
+}
